@@ -181,6 +181,10 @@
   .modepick button[aria-pressed="true"] { background: var(--brand); border-color: #1a8bb0; color: #001022; }
   .guessline { font-size: .85rem; }
   .score-big { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3rem, 16vw, 5rem); line-height: 1; margin: 4px 0; }
+  .seeley { display: flex; gap: 12px; align-items: center; background: #101845; border: 1px solid var(--rim); border-radius: 14px; padding: 10px 12px; margin-top: 4px; }
+  .seeley img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--brand); flex: none; }
+  .seeley .hur { font-family: 'Bebas Neue', sans-serif; font-size: 1.45rem; letter-spacing: .5px; color: var(--brand); line-height: 1; }
+  .seeley .sub { font-size: .9rem; margin-top: 3px; }
   .emoji-grid { font-size: 1.7rem; letter-spacing: 3px; line-height: 1.3; margin: 6px 0 12px; }
   @media (max-width: 640px) {
     body { padding: 101px 12px 24px; }
@@ -892,6 +896,9 @@ function dailyPhotos(bank, date, mode){
 // A hinted photo scores 1 at most (Matt, Dec 27), whichever half was shown: 1 if you get the half you didn't see
 // (right, or close on a last name), 0 if you only type the half the hint gave you.
 // A secret nickname on a hinted photo scores 1 too: no double points.
+// Hints a player can take in one day's Daily Challenge (Matt, Dec 27). Change this number to change the limit.
+const HINTS_PER_DAY = 2;
+const HINT_PHOTO = 'images/seeley-thinking.jpg';   // Seeley's thinking face, shown with each hint
 const HINT_PTS = {
   first: { secret: 1, full: 1, last: 1, nearfull: 1, close: 1, first: 0, miss: 0 },   // first name was shown: you need the last name
   last:  { secret: 1, full: 1, nearfull: 1, first: 1, last: 0, close: 0, miss: 0 }    // last name was shown: you need the first name
@@ -903,8 +910,8 @@ function showSeeley(){
   $('seeleyBtn').setAttribute('aria-pressed', String(on));
   $('seeleyBtn').classList.toggle('secondary', !on);
   $('seeleyNote').textContent = on
-    ? `Each photo has a hint button${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on is worth 1 point at most.`
-    : `Turn it on to get a hint (a first or last name) when you're stuck${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on scores less.`;
+    ? `You get ${HINTS_PER_DAY} hints a day${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on is worth 1 point at most.`
+    : `Turn it on to get up to ${HINTS_PER_DAY} hints a day (a first or last name)${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on scores less.`;
 }
 // The name split into first and last for a hint, or null for a one-word name.
 function hintParts(name){
@@ -918,7 +925,26 @@ function hintKind(date, i, photo){
 }
 function hintHtml(photo, kind){
   const parts = hintParts(photo.choices[photo.correct]);
-  return `💡 ${kind === 'first' ? 'First' : 'Last'} name: <strong>${escapeHtml(parts[kind])}</strong>. Type the full name.`;
+  return `<div class="seeley"><img src="${HINT_PHOTO}" alt="Seeley, thinking" width="64" height="64">`
+    + `<div><div class="hur">🌀 Here comes the hurricane!</div>`
+    + `<div class="sub">💡 ${kind === 'first' ? 'First' : 'Last'} name: <strong>${escapeHtml(parts[kind])}</strong>. Type the full name for 1 point.</div></div></div>`;
+}
+// Hints taken today, counting one on a photo not answered yet.
+function hintsTaken(){ return Object.keys(daily.st.hints || {}).length; }
+// Shows the hint (if taken) or the hint button for photo i.
+function renderHint(i, revealed){
+  const photo = daily.photos[i];
+  const hinted = daily.st.hints && daily.st.hints[i];
+  const offer = !revealed && !hinted && seeleyOn() && hintKind(daily.date, i, photo);
+  const left = Math.max(0, HINTS_PER_DAY - hintsTaken());
+  $('hintRow').style.display = (hinted || offer) ? '' : 'none';
+  $('hintBtn').style.display = offer ? '' : 'none';
+  $('hintBtn').disabled = !left;
+  $('hintBtn').textContent = left
+    ? `💡 Seeley hint (${left} left today)`
+    : `💡 No hints left today (${HINTS_PER_DAY} of ${HINTS_PER_DAY} used)`;
+  $('hintText').style.display = hinted ? '' : 'none';
+  $('hintText').innerHTML = hinted ? hintHtml(photo, hinted) : '';
 }
 // Photos answered with a hint.
 function dailyHints(){
@@ -974,12 +1000,7 @@ function dailyQuestion(revealed){
   if (!revealed) { showPhoto(photo); preload(photos[i + 1]); }
   if (hard) {
     if (revealed) lockTyped(true, st.picks[i]); else { resetTyped(); lockTyped(false); }
-    const hinted = st.hints && st.hints[i];
-    const canHint = !revealed && !hinted && seeleyOn() && hintKind(daily.date, i, photo);
-    $('hintRow').style.display = (hinted || canHint) ? '' : 'none';
-    $('hintBtn').style.display = canHint ? '' : 'none';
-    $('hintText').style.display = hinted ? '' : 'none';
-    $('hintText').innerHTML = hinted ? hintHtml(photo, hinted) : '';
+    renderHint(i, revealed);
   } else {
     renderChoices(photo, revealed ? st.picks[i] : null, revealed);
   }
@@ -1017,14 +1038,12 @@ function dailyQuestion(revealed){
 $('hintBtn').addEventListener('click', () => {
   if (!daily || daily.mode !== 'hard') return;
   const i = daily.st.picks.length, photo = daily.photos[i];
-  if (!photo || (daily.st.hints && daily.st.hints[i])) return;
+  if (!photo || (daily.st.hints && daily.st.hints[i]) || hintsTaken() >= HINTS_PER_DAY) return;
   const kind = hintKind(daily.date, i, photo);
   if (!kind) return;
   daily.st.hints = { ...(daily.st.hints || {}), [i]: kind };
   saveDailyState();
-  $('hintBtn').style.display = 'none';
-  $('hintText').innerHTML = hintHtml(photo, kind);
-  $('hintText').style.display = '';
+  renderHint(i, false);
   $('typeInput').focus();
 });
 $('nextBtn').addEventListener('click', () => {

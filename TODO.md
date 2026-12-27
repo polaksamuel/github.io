@@ -83,7 +83,10 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       for a secret nickname. Without a hint: full name 3, first name or last
       name 2 (first name was 1 before Dec 27), secret nickname 6. Hinted
       photos are 🟦 in the grid; the share text and score lists show the hint
-      count. Change HINT_PTS in play.html to change the points (Dec 26).
+      count. Up to 2 hints a day (HINTS_PER_DAY in play.html); each hint
+      shows Seeley's thinking photo (images/seeley-thinking.jpg, kept out of
+      search by robots.txt) with "Here comes the hurricane!" (Matt's words,
+      Dec 27). Change HINT_PTS in play.html to change the points (Dec 26).
       Not checked in a browser or on a phone yet
 
 - [x] Google Search Console set up under Matt's Google account and verified
