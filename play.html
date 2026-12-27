@@ -671,9 +671,9 @@ function renderChoices(photo, picked, revealed){
 // none for names of 3 letters or fewer, 1 wrong letter for 4 to 7 letters, 2 for 8 or more.
 // Jr, Sr, II, III and IV are ignored, and first and last can be typed in either order.
 // A last name that's further off but sounds the same ("Orzek" for "Orzech") is "close" and earns less:
-// on its own it scores like a first name, and with the right first name it scores like a last name.
+// in the Daily Challenge it earns 1 on its own and 2 with the right first name (room game: like a first name alone, like a last name with the first).
 const SUFFIXES = new Set(['jr', 'sr', 'ii', 'iii', 'iv']);
-const DAILY_HARD_PTS = { secret: 6, full: 3, last: 2, nearfull: 2, first: 1, close: 1, miss: 0 };   // per photo in the Daily Challenge
+const DAILY_HARD_PTS = { secret: 6, full: 3, last: 2, nearfull: 2, first: 2, close: 1, miss: 0 };   // per photo in the Daily Challenge (first name was 1 before Dec 27)
 const ROOM_HARD_PTS  = { last: 60, nearfull: 60, first: 30, close: 30 };                    // full name scores like Easy: 100 + speed bonus; a secret nickname doubles it
 // Short first names that don't start the same way as the full one. Others, like Kim for Kimberly, are matched by how they start.
 const SHORT_NAMES = { mike: 'michael', bob: 'robert', bobby: 'robert', bill: 'william', billy: 'william', jim: 'james',
@@ -889,12 +889,12 @@ function dailyPhotos(bank, date, mode){
 // each Daily Challenge photo has a hint button that shows the classmate's first name or last name.
 // Which one is picked at random, but the same for everyone that day, and a photo gets one hint at most.
 // Hints are only in the typed (Hard) Daily Challenge, never with pick-from-4, so help doesn't stack.
-// A hinted photo only scores the part of the name you didn't see (from DAILY_HARD_PTS: full 3 = last 2 + first 1):
-// first name shown -> up to 2 for the last name; last name shown -> up to 1 for the first name.
-// A secret nickname on a hinted photo scores like the full name: no double points.
+// A hinted photo scores 1 at most (Matt, Dec 27), whichever half was shown: 1 if you get the half you didn't see
+// (right, or close on a last name), 0 if you only type the half the hint gave you.
+// A secret nickname on a hinted photo scores 1 too: no double points.
 const HINT_PTS = {
-  first: { secret: 2, full: 2, last: 2, nearfull: 1, close: 1, first: 0, miss: 0 },   // first name was shown: points for the last name
-  last:  { secret: 1, full: 1, nearfull: 1, first: 1, last: 0, close: 0, miss: 0 }    // last name was shown: points for the first name
+  first: { secret: 1, full: 1, last: 1, nearfull: 1, close: 1, first: 0, miss: 0 },   // first name was shown: you need the last name
+  last:  { secret: 1, full: 1, nearfull: 1, first: 1, last: 0, close: 0, miss: 0 }    // last name was shown: you need the first name
 };
 function seeleyOn(){ return localStorage.getItem('gwSeeley') === '1'; }
 function showSeeley(){
@@ -903,7 +903,7 @@ function showSeeley(){
   $('seeleyBtn').setAttribute('aria-pressed', String(on));
   $('seeleyBtn').classList.toggle('secondary', !on);
   $('seeleyNote').textContent = on
-    ? `Each photo has a hint button${DAILY_EASY_ON ? ' in Hard' : ''}. A hinted photo only scores the part of the name you didn't see.`
+    ? `Each photo has a hint button${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on is worth 1 point at most.`
     : `Turn it on to get a hint (a first or last name) when you're stuck${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on scores less.`;
 }
 // The name split into first and last for a hint, or null for a one-word name.
