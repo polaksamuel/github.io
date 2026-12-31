@@ -2,7 +2,7 @@
 
 Work through these in order. Check off items as they're completed.
 
-_Last checked against the code: 2026-12-27._
+_Last checked against the code: 2026-12-31._
 
 The prioritized plan from the Dec 23 site review (fixes, league features from the sheet, design) is in [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
@@ -75,8 +75,9 @@ The prioritized plan from the Dec 23 site review (fixes, league features from th
       purpose so Google can read its noindex. Homepage title and description
       reworded, and games.html no longer says "yearbook" (Dec 24)
 
-- [x] Guess Who Daily Challenge: Seeley mode. A button on the start screen
-      turns it on (saved per phone). Then each photo has a hint button that
+- [x] Guess Who Daily Challenge: Seeley mode. Hints are on for everyone (no
+      on/off switch since Dec 31; using a hint is what puts you in Seeley mode).
+      Each photo has a hint button that
       shows the first or last name (picked at random, same for everyone that
       day, one per photo, typed mode only). A hinted photo is worth 1 point at
       most, and only if you get the half the hint didn't show; no double points

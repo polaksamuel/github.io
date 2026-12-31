@@ -238,8 +238,7 @@
         <button id="dailyBtn" class="big">Easy: pick from 4 names</button>
         <button id="dailyHardBtn" class="big secondary" style="margin-top:8px">Play today's challenge</button>
         <p id="dailyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">Easy and Hard use different photos, so you can play both.</p>
-        <button id="seeleyBtn" class="secondary" style="width:100%;margin-top:8px" aria-pressed="false">💡 Seeley mode: off</button>
-        <p id="seeleyNote" class="muted" style="margin:6px 0 0;font-size:.85rem">Turn it on to get a hint (a first or last name) when you're stuck. A photo you take a hint on scores less.</p>
+        <p id="seeleyNote" class="muted" style="margin:8px 0 0;font-size:.85rem">💡 Stuck? You get 2 hints a day (a first or last name). A photo you take a hint on is worth 1 point at most.</p>
         <button id="homeAllTimeBtn" class="secondary" style="width:100%;margin-top:8px">🏆 All-time scores</button>
       </div>
 
@@ -853,7 +852,6 @@ function goHome(){
   show('scrHome');
 }
 $('dailyBtn').addEventListener('click', () => needName(() => startDaily('easy')));
-$('seeleyBtn').addEventListener('click', () => { localStorage.setItem('gwSeeley', seeleyOn() ? '0' : '1'); showSeeley(); });
 $('dailyHardBtn').addEventListener('click', () => needName(() => startDaily('hard')));
 $('createBtn').addEventListener('click', () => needName(createAndJoin));
 $('joinBtn').addEventListener('click', () => needName(() => joinRoom($('codeInput').value)));
@@ -889,8 +887,8 @@ function dailyPhotos(bank, date, mode){
 }
 
 /* =============== Seeley mode: hints in the Daily Challenge =============== */
-// Turned on with the Seeley mode button on the start screen (saved on this phone). While it's on,
-// each Daily Challenge photo has a hint button that shows the classmate's first name or last name.
+// On for everyone (Matt, Dec 31: no on/off switch). Each Daily Challenge photo has a hint button that
+// shows the classmate's first name or last name. Using a hint is what puts a player in "Seeley mode".
 // Which one is picked at random, but the same for everyone that day, and a photo gets one hint at most.
 // Hints are only in the typed (Hard) Daily Challenge, never with pick-from-4, so help doesn't stack.
 // A hinted photo scores 1 at most (Matt, Dec 27), whichever half was shown: 1 if you get the half you didn't see
@@ -903,15 +901,9 @@ const HINT_PTS = {
   first: { secret: 1, full: 1, last: 1, nearfull: 1, close: 1, first: 0, miss: 0 },   // first name was shown: you need the last name
   last:  { secret: 1, full: 1, nearfull: 1, first: 1, last: 0, close: 0, miss: 0 }    // last name was shown: you need the first name
 };
-function seeleyOn(){ return localStorage.getItem('gwSeeley') === '1'; }
+// The note on the start screen about hints.
 function showSeeley(){
-  const on = seeleyOn();
-  $('seeleyBtn').textContent = on ? '💡 Seeley mode: on' : '💡 Seeley mode: off';
-  $('seeleyBtn').setAttribute('aria-pressed', String(on));
-  $('seeleyBtn').classList.toggle('secondary', !on);
-  $('seeleyNote').textContent = on
-    ? `You get ${HINTS_PER_DAY} hints a day${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on is worth 1 point at most.`
-    : `Turn it on to get up to ${HINTS_PER_DAY} hints a day (a first or last name)${DAILY_EASY_ON ? ' in Hard' : ''}. A photo you take a hint on scores less.`;
+  $('seeleyNote').textContent = `💡 Stuck? You get ${HINTS_PER_DAY} hints a day${DAILY_EASY_ON ? ' in Hard' : ''} (a first or last name). A photo you take a hint on is worth 1 point at most.`;
 }
 // The name split into first and last for a hint, or null for a one-word name.
 function hintParts(name){
@@ -935,7 +927,7 @@ function hintsTaken(){ return Object.keys(daily.st.hints || {}).length; }
 function renderHint(i, revealed){
   const photo = daily.photos[i];
   const hinted = daily.st.hints && daily.st.hints[i];
-  const offer = !revealed && !hinted && seeleyOn() && hintKind(daily.date, i, photo);
+  const offer = !revealed && !hinted && hintKind(daily.date, i, photo);
   const left = Math.max(0, HINTS_PER_DAY - hintsTaken());
   $('hintRow').style.display = (hinted || offer) ? '' : 'none';
   $('hintBtn').style.display = offer ? '' : 'none';
